@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#183348">
-<title>菲律宾 FOX · 分案策略与在库状态监控</title>
+<title>FOX · 分案策略与在库状态监控</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:light;background:#f3f6f8;color:#183348;font-family:Inter,"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif}
@@ -21,22 +21,31 @@ body{margin:0}
 #report-menu button[aria-selected="true"]::after{content:"";position:absolute;bottom:0;left:12px;right:12px;height:3px;border-radius:2px 2px 0 0;background:#79d4be}
 #report-menu button:hover{background:#29495c;color:#fff}
 #report-menu button:focus-visible{outline:2px solid #9fecda;outline-offset:-5px}
+.country-control{display:flex;align-items:center;gap:8px;margin-left:auto;color:#e0e9ef;font-size:14px;white-space:nowrap}
+.country-control select{min-height:34px;max-width:160px;border:1px solid #667f92;border-radius:6px;background:#234556;color:white;color-scheme:dark;font:inherit;padding:4px 7px;cursor:pointer}
+.country-control select:focus-visible{outline:2px solid #9fecda;outline-offset:2px}
 iframe{display:block;width:100%;height:900px;border:0}
 @media(max-width:600px){.menu-inner{gap:12px;min-height:48px}.brand{gap:6px;font-size:14px}.brand-icon{width:22px;height:22px;padding:4px 0}#report-menu{gap:2px}#report-menu button{font-size:14px;min-height:48px;padding:0 8px}}
 @media(max-width:360px){.tab-suffix{display:none}}
+@media(max-width:480px){.menu-inner{gap:8px}.country-control{gap:5px;font-size:13px}.country-control select{max-width:90px}.tab-suffix{display:none}}
+@media(max-width:360px){.brand-icon{display:none}.menu-inner{padding-inline:10px}}
 @media print{.menu-bar{position:static}}
 </style>
 </head>
 <body>
 <header class="menu-bar" id="menu-bar"><div class="menu-inner">
-  <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>菲律宾 FOX</div>
+  <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>FOX</div>
   <div role="tablist" id="report-menu" aria-label="监控看板">
     <button type="button" role="tab" id="tab-strategy" aria-selected="true" aria-controls="strategy">分案策略<span class="tab-suffix">监控</span></button>
     <button type="button" role="tab" id="tab-inventory" aria-selected="false" aria-controls="inventory" tabindex="-1">在库状态<span class="tab-suffix">监控</span></button>
   </div>
+  <label class="country-control" for="country-filter">国家<select id="country-filter"><option value="ph">菲律宾</option></select></label>
 </div></header>
 <main>
-<section id="strategy" role="tabpanel" aria-labelledby="tab-strategy"><iframe id="strategy-frame" title="分案策略执行监控" srcdoc="&lt;!doctype html&gt;
+  <section id="strategy" role="tabpanel" aria-labelledby="tab-strategy"></section>
+  <section id="inventory" role="tabpanel" aria-labelledby="tab-inventory" hidden></section>
+</main>
+<template id="reports-ph"><iframe data-report="strategy" title="分案策略执行监控" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;zh-CN&quot;&gt;
 &lt;head&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -624,8 +633,8 @@ $(&#x27;strategy&#x27;).onchange=render;render();
 &lt;/body&gt;
 &lt;/html&gt;
 
-"></iframe></section>
-<section id="inventory" role="tabpanel" aria-labelledby="tab-inventory" hidden><iframe id="inventory-frame" title="在库应催资产盘点" srcdoc="&lt;!doctype html&gt;
+"></iframe>
+<iframe data-report="inventory" title="在库应催资产盘点" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;zh-CN&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;&lt;title&gt;菲律宾 · 在库应催资产盘点&lt;/title&gt;
 &lt;style&gt;
 :root{color-scheme:light;--navy:#132f40;--ink:#142f3d;--dim:#526872;--line:#d6e0e3;--soft:#f2f6f6;--green:#0b6f63;--new:#4ea99a;--orange:#a34d16;--tint:#e7f4f0}
@@ -974,8 +983,7 @@ el(&#x27;date&#x27;).replaceChildren(...snapshots.map((s,i)=&gt;new Option(s.dat
 })();
 &lt;/script&gt;
 &lt;/body&gt;&lt;/html&gt;
-"></iframe></section>
-</main>
+"></iframe></template>
 <script>
 'use strict';
 const anchors={
@@ -985,6 +993,22 @@ const anchors={
 const ids=Object.keys(anchors);
 const el=id=>document.getElementById(id);
 const frame=id=>el(id+'-frame');
+const countrySelect=el('country-filter');
+const countries=Array.from(countrySelect.options,option=>option.value);
+let mountedCountry='';
+function mountCountry(code){
+  countrySelect.value=code;
+  document.title=countrySelect.selectedOptions[0].text+' · FOX 分案与在库监控';
+  if(mountedCountry===code)return;
+  const template=el('reports-'+code).content;
+  for(const key of ids){
+    const report=template.querySelector('iframe[data-report="'+key+'"]').cloneNode(true);
+    report.id=key+'-frame';
+    report.addEventListener('load',()=>{if(current().id===key&&frame(key)===report)position(key,current().name)});
+    el(key).replaceChildren(report);
+  }
+  mountedCountry=code;
+}
 const current=()=>{
   const name=location.hash.slice(1);
   for(const id of ids)if(anchors[id].has(name))return {id,name};
@@ -1016,6 +1040,14 @@ function position(id,name){
   if(dest)topAt(f,dest.getBoundingClientRect().top+f.contentWindow.scrollY);
 }
 function renderRoute(){
+  const url=new URL(location.href);
+  const query=url.searchParams.get('country');
+  const code=countries.includes(query)?query:countries[0];
+  if(query!==null&&query!==code){
+    url.searchParams.set('country',code);
+    history.replaceState(null,'',url);
+  }
+  mountCountry(code);
   const {id,name}=current();
   for(const key of ids){
     const selected=key===id,tab=el('tab-'+key);
@@ -1042,10 +1074,16 @@ for(const [i,id] of ids.entries()){
     else return;
     event.preventDefault();el('tab-'+ids[to]).focus({preventScroll:true});activate(ids[to]);
   });
-  frame(id).addEventListener('load',()=>{if(current().id===id)position(id,current().name)});
 }
+countrySelect.addEventListener('change',()=>{
+  const url=new URL(location.href);
+  url.searchParams.set('country',countrySelect.value);
+  history.pushState(null,'',url);
+  renderRoute();
+});
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 addEventListener('hashchange',renderRoute);
+addEventListener('popstate',renderRoute);
 addEventListener('resize',()=>fitVisible(current().id));
 addEventListener('message',event=>{
   const msg=event.data;if(!msg||msg.kind!=='ph-report-layout')return;
