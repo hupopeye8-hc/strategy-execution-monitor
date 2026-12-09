@@ -1,55 +1,42 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#19324c">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183348">
 <title>菲律宾 FOX · 分案策略与在库状态监控</title>
-<style>html{background:#f2f6f9}body{margin:0}main,section{display:block}iframe{border:0;display:block;width:100%;height:900px}#inventory{border-top:7px solid #c4d9d8}</style>
-<script>
-'use strict';
-const reportIds=['strategy','inventory'];
-const anchors={
- strategy:['strategy','overview','pipeline','hours','plans','batches','losses'],
- inventory:['inventory','overall','assigned','unassigned']
-};
-const reportFrame=id=>document.getElementById(id+'-frame');
-const loadedReports=new Set();
-function currentAnchor(){
- const name=location.hash.slice(1);
- for(const id of reportIds)if(anchors[id].includes(name))return {id,name};
- return null;
-}
-function fit(frame,height){
- if(Number.isFinite(height)&&height>0&&height<300000&&frame.style.height!==Math.ceil(height)+'px')frame.style.height=Math.ceil(height)+'px';
-}
-function topAt(frame,y=0){
- if(!Number.isFinite(y)||y<0)return;
- window.scrollTo(0,Math.round(window.scrollY+frame.getBoundingClientRect().top+y));
-}
-function goToAnchor(){
- const dest=currentAnchor();if(!dest||loadedReports.size<2)return;
- const frame=reportFrame(dest.id);
- if(dest.name===dest.id){topAt(frame);return}
- frame.contentWindow.postMessage({kind:'ph-target',target:dest.name},'*');
-}
-function reportLoaded(frame,id){
- try{fit(frame,frame.contentDocument.body.getBoundingClientRect().height)}catch(e){}
- loadedReports.add(id);if(loadedReports.size===2)requestAnimationFrame(goToAnchor);
-}
-addEventListener('hashchange',goToAnchor);
-addEventListener('message',event=>{
- const msg=event.data;
- if(!msg||msg.kind!=='ph-reports')return;
- const id=reportIds.find(key=>reportFrame(key)?.contentWindow===event.source);
- if(!id)return;
- const frame=reportFrame(id);
- if(msg.action==='other'){
-   const other=id==='strategy'?'inventory':'strategy';
-   if(location.hash==='#'+other)goToAnchor();else location.hash=other;
- }else if(msg.action==='size'){fit(frame,msg.height)}
- else if(msg.action==='jump'){fit(frame,msg.height);topAt(frame,msg.y)}
- else if(msg.action==='anchor'&&msg.target===location.hash.slice(1)){fit(frame,msg.height);topAt(frame,msg.y)}
-});
-</script></head><body><main>
-<section id="strategy" aria-label="分案策略执行监控"><iframe id="strategy-frame" title="分案策略执行监控" onload="reportLoaded(this,'strategy')" srcdoc="&lt;!doctype html&gt;
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;background:#f3f6f8;color:#183348;font-family:Inter,"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif}
+body{margin:0}
+[hidden]{display:none!important}
+.menu-bar{position:sticky;top:0;z-index:5;background:#183348;color:#fff;border-bottom:1px solid #29495f}
+.menu-inner{display:flex;align-items:stretch;gap:clamp(18px,4vw,58px);max-width:1480px;padding:0 clamp(16px,3vw,44px);margin:auto;min-height:53px}
+.brand{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:650;white-space:nowrap}
+.brand-icon{display:grid;grid-template-columns:repeat(3,3px);align-items:end;justify-content:center;gap:2px;width:25px;height:25px;padding:6px 0;border:1px solid #78bfb2;border-radius:5px;background:#204d51}
+.brand-icon i{background:#a2dfd2;border-radius:1px}.brand-icon i:nth-child(1){height:5px}.brand-icon i:nth-child(2){height:8px}.brand-icon i:nth-child(3){height:12px}
+#report-menu{display:flex;align-items:stretch;gap:5px}
+#report-menu button{position:relative;display:inline-flex;align-items:center;justify-content:center;border:0;padding:0 clamp(10px,1.5vw,22px);min-height:52px;background:transparent;font-family:inherit;font-size:15px;font-weight:600;line-height:1.35;color:#c2d0db;white-space:nowrap;cursor:pointer}
+#report-menu button[aria-selected="true"]{background:#244456;color:#fff}
+#report-menu button[aria-selected="true"]::after{content:"";position:absolute;bottom:0;left:12px;right:12px;height:3px;border-radius:2px 2px 0 0;background:#79d4be}
+#report-menu button:hover{background:#29495c;color:#fff}
+#report-menu button:focus-visible{outline:2px solid #9fecda;outline-offset:-5px}
+iframe{display:block;width:100%;height:900px;border:0}
+@media(max-width:600px){.menu-inner{gap:12px;min-height:48px}.brand{gap:6px;font-size:14px}.brand-icon{width:22px;height:22px;padding:4px 0}#report-menu{gap:2px}#report-menu button{font-size:14px;min-height:48px;padding:0 8px}}
+@media(max-width:360px){.tab-suffix{display:none}}
+@media print{.menu-bar{position:static}}
+</style>
+</head>
+<body>
+<header class="menu-bar" id="menu-bar"><div class="menu-inner">
+  <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>菲律宾 FOX</div>
+  <div role="tablist" id="report-menu" aria-label="监控看板">
+    <button type="button" role="tab" id="tab-strategy" aria-selected="true" aria-controls="strategy">分案策略<span class="tab-suffix">监控</span></button>
+    <button type="button" role="tab" id="tab-inventory" aria-selected="false" aria-controls="inventory" tabindex="-1">在库状态<span class="tab-suffix">监控</span></button>
+  </div>
+</div></header>
+<main>
+<section id="strategy" role="tabpanel" aria-labelledby="tab-strategy"><iframe id="strategy-frame" title="分案策略执行监控" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;zh-CN&quot;&gt;
 &lt;head&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -103,14 +90,200 @@ main.shell{padding-bottom:42px}section{margin-top:27px}h2,h3,p{margin:0}h2{font-
 .issue-cell{min-width:29px;padding:2px 5px;font-size:14px;line-height:1.4;border:0;border-radius:4px;color:var(--mark);background:var(--tint);font-weight:700}
 .issue-zero{color:#73828e;font-size:13px}.batch-plan-scope{font-size:14px;margin:0 0 10px}
 .loss-asset-note{font-size:14px;color:var(--muted);margin:0 0 12px}.asset-list{min-width:176px;max-width:345px;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+&lt;/style&gt;
+&lt;style id=&quot;shared-report-theme&quot;&gt;
+/* Both reports share the same layout, type scale and status colors. */
+:root {
+  --ui-font: Inter, &quot;Microsoft YaHei UI&quot;, &quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, sans-serif;
+  --navy: #183348;
+  --ink: #183348;
+  --muted: #506577;
+  --dim: var(--muted);
+  --line: #d4dfe5;
+  --teal: #13796c;
+  --green: var(--teal);
+  --blue: #366584;
+  --amber: #935215;
+  --orange: var(--amber);
+  --red: #ac3e43;
+  --new: #557f9b;
+  --soft: #eef3f5;
+  --tint: #e9f4f0;
+  --paper: #fff;
+  --bg: #f4f7f8;
+  --ui-track: #e6eef0;
+  --ui-rad: 10px;
+  --ui-edge: clamp(16px, 3vw, 44px);
+  --ui-h1: clamp(25px, 2.4vw, 34px);
+  --ui-h2: clamp(19px, 1.6vw, 23px);
+  --ui-number: clamp(26px, 2.65vw, 36px);
+  color-scheme: light;
+}
+html { scroll-behavior: auto; scroll-padding: 12px; }
+body { margin: 0; font: 15px/1.55 var(--ui-font); color: var(--ink); background: var(--bg); font-variant-numeric: tabular-nums; }
+button, input, select, summary { font-family: var(--ui-font); font-variant-numeric: tabular-nums; }
+header &gt; .shell, header &gt; .wrap, main.shell, main.wrap {
+  width: 100%; max-width: 1480px; margin-inline: auto; padding-inline: var(--ui-edge);
+}
+body &gt; header { background: #fff; color: var(--ink); border: 0; border-bottom: 1px solid var(--line); }
+header &gt; .shell, header &gt; .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 330px);
+  align-items: center; gap: 8px 24px; padding-block: 22px 20px;
+}
+header .mast, header .hero, header .mastmain { display: contents; }
+header .mast &gt; :not(#asof), header .combined-context, header .combined-peer { display: none; }
+header .hero &gt; div:first-child, header .mastmain &gt; div:first-child { grid-column: 1; grid-row: 1; }
+header h1, header .hero h1 {
+  font-size: var(--ui-h1); font-weight: 680; line-height: 1.25; letter-spacing: -.035em;
+  margin: 0; color: var(--navy);
+}
+header .hero p, header .mastmain p { font-size: 14px; line-height: 1.5; color: var(--muted); margin: 4px 0 0; }
+header #asof {
+  grid-column: 1; grid-row: 2; justify-self: start; min-width: 0;
+  font-size: 13px; line-height: 1.45; text-align: left; color: var(--muted);
+}
+header .hero &gt; label, header .mastmain &gt; .date {
+  grid-column: 2; grid-row: 1 / span 2; min-width: 0; width: 100%;
+  max-width: 330px; display: grid; gap: 5px; justify-self: end;
+  color: var(--muted); font-size: 13px; font-weight: 550;
+}
+header .date label, .toolbar label, .toolbar .tool, #hours .heading label {
+  font-size: 13px; font-weight: 550; color: var(--muted); line-height: 1.45;
+}
+header .hero select, header .date select { width: 100%; max-width: 100%; }
+main &gt; section { margin-top: 25px; }
+main &gt; section:first-child { margin-top: 23px; }
+.heading, .sh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: 0 0 12px; }
+h2, .heading h2, .sh h2 { margin: 0; font-size: var(--ui-h2); font-weight: 670; line-height: 1.35; letter-spacing: -.025em; color: var(--ink); }
+h3, .panel h3 { margin: 0; font-size: 17px; font-weight: 650; line-height: 1.4; color: var(--ink); }
+.heading p, .sh .sub, .scope, .context, .recon, .meta, .compare-note, .tablemeta,
+.loss-asset-note, .sumline, .hour-note, .batch-plan-scope, footer { font-size: 13px; line-height: 1.55; color: var(--muted); }
+.hint, .tiny { color: var(--muted); }
+.sh .sub { margin-top: 3px; }
+#coverage, #planCount, #batchCount, #lossCount, #scope { font-variant-numeric: tabular-nums; }
+#kpis { gap: 12px; }
+#kpis &gt; .tile, #kpis &gt; .card {
+  --card-mark: var(--navy);
+  display: block; min-width: 0; padding: 15px 17px; text-align: left;
+  color: var(--ink); background: var(--paper); border: 1px solid var(--line);
+  border-top: 3px solid var(--card-mark); border-radius: var(--ui-rad); box-shadow: none;
+}
+#kpis .tile.good, #kpis .card.held { --card-mark: var(--teal); }
+#kpis .card.new { --card-mark: var(--new); }
+#kpis .tile.issue, #kpis .card.miss, #kpis .card.additions { --card-mark: var(--amber); }
+#kpis .tile.issue:last-child { --card-mark: var(--red); }
+#kpis .tile .title, #kpis .card .label {
+  display: block; font-size: 14px; line-height: 1.45; font-weight: 600; color: var(--ink);
+}
+#kpis .tile strong, #kpis .card .value {
+  display: block; font-size: var(--ui-number); font-weight: 680; line-height: 1.18;
+  letter-spacing: -.045em; margin: 7px 0 5px; color: var(--ink); white-space: nowrap;
+}
+#kpis .issue strong, #kpis .card.miss .value, #kpis .card.additions .value { color: var(--card-mark); }
+#kpis .tile small, #kpis .card .hint {
+  display: block; color: var(--muted); font-size: 13px; line-height: 1.45; font-weight: 400;
+}
+#kpis &gt; button:hover:enabled { border-color: var(--card-mark); background: #f7fafb; }
+.panel, details.details, details.def, details.month {
+  border-radius: var(--ui-rad); background: var(--paper); border: 1px solid var(--line); box-shadow: none;
+}
+.panel { min-width: 0; padding: 17px 19px; }
+details.details, details.def, details.month { margin-block: 16px 0; }
+summary, details &gt; summary { padding: 12px 16px; font-size: 14px; font-weight: 600; color: var(--ink); line-height: 1.5; }
+details.month &gt; .sub { margin-inline: 16px; }
+details .defs, details .sub { color: var(--muted); font-size: 13px; }
+select, input[type=search], .tool select, .tool input, .date select {
+  appearance: none; box-sizing: border-box; margin: 0; min-height: 38px; height: 38px;
+  border-radius: 6px; border: 1px solid #b9cbd4; padding: 7px 10px;
+  color: var(--ink); background-color: var(--paper);
+  font: 500 14px/1.35 var(--ui-font);
+}
+select, .tool select, .date select {
+  padding-right: 30px;
+  background-image: url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; width=&#x27;12&#x27; height=&#x27;12&#x27; viewBox=&#x27;0 0 16 16&#x27;%3E%3Cpath d=&#x27;m3 6 5 5 5-5&#x27; fill=&#x27;none&#x27; stroke=&#x27;%23496070&#x27; stroke-width=&#x27;1.6&#x27; stroke-linecap=&#x27;round&#x27; stroke-linejoin=&#x27;round&#x27;/%3E%3C/svg%3E&quot;);
+  background-repeat: no-repeat; background-position: right 10px center;
+}
+.toolbar { gap: 8px 12px; margin-bottom: 13px; align-items: end; }
+.toolbar label, .toolbar .tool { display: grid; gap: 4px; }
+.toolbar .btn, .toolbar button.export, .pg button, .pager button, .month button {
+  color: var(--ink); border: 1px solid #bdcdd6; background: var(--paper);
+  border-radius: 6px; padding: 6px 11px; min-height: 34px; font: 600 13px/1.35 var(--ui-font);
+}
+.toolbar .btn, .toolbar button.export { min-height: 38px; }
+.toolbar button[id$=&quot;Export&quot;], .toolbar button.export { color: #105d54; background: #eaf4f1; border-color: #a9cfc4; }
+.toolbar button:hover:enabled, .pg button:hover:enabled, .pager button:hover:enabled, .month button:hover:enabled {
+  color: var(--teal); background: var(--tint); border-color: var(--teal);
+}
+button:disabled { opacity: .48; }
+:where(button,a,select,input,summary,[tabindex]):focus-visible { outline: 3px solid #258578; outline-offset: 2px; }
+a, .rowlink { color: var(--blue); text-underline-offset: 3px; }
+.pager, .pg { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+table { width: 100%; border-collapse: collapse; color: var(--ink); font-size: 14px; line-height: 1.5; }
+th, td { padding: 8px 10px; border-bottom: 1px solid #dce5e9; }
+th { background: var(--soft); color: #395568; font-weight: 650; font-size: 13px; }
+tbody tr:hover { background: #f3f8f8; }
+tbody tr:last-child td { border-bottom: 0; }
+.tableframe, .scroller { scrollbar-width: thin; scrollbar-color: #bdcbd2 transparent; }
+.grid, .lay { gap: 12px; }
+.flow strong { color: var(--ink); font-size: var(--ui-number); font-weight: 680; letter-spacing: -.045em; line-height: 1.2; }
+.flow label, .barrow { color: var(--muted); font-size: 13px; }
+.flow .line, .bartrack { height: 7px; border-radius: 4px; background: var(--ui-track); }
+.flow .line i, .barfill { background: var(--teal); }
+.bartrack .barfill { border-radius: inherit; }
+.bars { margin-top: 16px; gap: 9px; }
+.barval { color: var(--ink); font-weight: 620; }
+.step-metric { font-size: 13px; color: var(--muted); }
+.step-metric b { color: var(--teal); }
+.loss-action { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
+.loss-action span:last-child { color: var(--amber); }
+.loss-action:hover { background: #f4f8f8; border-color: #a9bfca; }
+.cutnote { border-color: #c79559; background: #fff5e7; color: #744218; border-radius: 3px; font-size: 13px; }
+.issue-key, .hour-key { border-radius: 6px; border: 1px solid var(--line); background: var(--paper); font-size: 13px; }
+.issue-key i, .hour-key i, .hour-segment { background: var(--ui-mark,var(--mark)); }
+.issue-key i, .hour-key i { width: 10px; height: 10px; border-radius: 2px; }
+[data-mode=&quot;aligned&quot;] { --ui-mark: var(--teal); }
+[data-mode=&quot;empty&quot;] { --ui-mark: #aebfc9; }
+[data-mode=&quot;screened&quot;] { --ui-mark: var(--new); }
+[data-mode=&quot;gap&quot;], [data-mode=&quot;noCollector&quot;], [data-mode=&quot;missing&quot;] { --ui-mark: var(--amber); --ui-fill: #faf0e2; }
+[data-mode=&quot;failed&quot;] { --ui-mark: var(--red); --ui-fill: #fae9e9; }
+[data-mode=&quot;noFox&quot;] { --ui-mark: var(--blue); --ui-fill: #eaf0f5; }
+[data-mode=&quot;issues&quot;] { --ui-mark: var(--navy); --ui-fill: #e6edf1; }
+.hour-col { min-width: 43px; }
+.hour-track { border-color: #c8d6de; background-image: repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#eef3f5 calc(25% - 1px),#eef3f5 25%); }
+.hour-segment:first-child { border-radius: 3px 3px 0 0; }
+.hour-label, .hour-note, .issue-key small { color: var(--muted); }
+#problemMatrix thead th { background: var(--soft); color: #395568; }
+#problemMatrix .issue-rollup th, #problemMatrix .issue-rollup td { background: var(--soft); }
+.issue-cell { color: var(--ui-mark,var(--mark)); background: var(--ui-fill,var(--tint)); }
+@media(max-width: 1000px) {
+  .lay, .stage-layout { grid-template-columns: minmax(0,1fr); }
+  .card .value { font-size: var(--ui-number); }
+}
+@media(max-width: 700px) {
+  header &gt; .shell, header &gt; .wrap { padding-block: 16px; grid-template-columns: minmax(0,1fr); row-gap: 6px; }
+  header .hero &gt; label, header .mastmain &gt; .date { width: 100%; max-width: none; grid-column: 1; grid-row: 3; margin-top: 5px; }
+  header #asof { font-size: 12px; }
+  main &gt; section, main &gt; section:first-child { margin-top: 19px; }
+  .heading, .sh { gap: 6px 10px; margin-bottom: 10px; }
+  #kpis { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  #kpis &gt; .tile, #kpis &gt; .card { padding: 12px; }
+  #kpis &gt; .card.additions { display: grid!important; grid-template-columns: 1fr auto; align-items: center; gap: 1px 8px; }
+  #kpis .card.additions .value { margin: 0; grid-row: 1 / 3; grid-column: 2; }
+  #kpis &gt; .card.additions .hint { grid-column: 1; }
+  .panel { padding: 13px 12px; }
+  .grid, .lay { gap: 9px; }
+  .flow label, .step-metric, .issue-key small { font-size: 12px; }
+  .issue-key, .hour-key { padding: 5px 7px; }
+  .tool input[type=search], input[type=search] { max-width: 100%; }
+  .toolbar { gap: 8px; }
+}
 
-    .combined-peer{color:#d5efed;white-space:nowrap;font-size:14px;line-height:1.35;text-decoration:underline;text-underline-offset:3px;font-weight:500;letter-spacing:0}
-    .combined-context{display:flex;align-items:center;gap:clamp(10px,1.3vw,20px);flex-wrap:wrap}
-    @media(max-width:600px){.combined-context{align-items:flex-start;gap:6px;flex-direction:column}.combined-peer{font-size:13px}}
-    &lt;/style&gt;
+
+&lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
-&lt;header&gt;&lt;div class=&quot;shell&quot;&gt;&lt;div class=&quot;mast&quot;&gt;&lt;div class=&quot;combined-context&quot;&gt;&lt;b&gt;&lt;span&gt;PH&lt;/span&gt;菲律宾 FOX&lt;/b&gt;&lt;a class=&quot;combined-peer&quot; href=&quot;#inventory&quot; target=&quot;_parent&quot;&gt;查看在库状态 ↓&lt;/a&gt;&lt;/div&gt;&lt;span class=&quot;asof&quot; id=&quot;asof&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;hero&quot;&gt;&lt;div&gt;&lt;h1&gt;分案策略执行监控&lt;/h1&gt;&lt;p&gt;计划执行、分组到催员、FOX 实际分案&lt;/p&gt;&lt;/div&gt;&lt;label&gt;策略范围&lt;select id=&quot;strategy&quot;&gt;&lt;/select&gt;&lt;/label&gt;&lt;/div&gt;&lt;/div&gt;&lt;/header&gt;
+&lt;header&gt;&lt;div class=&quot;shell&quot;&gt;&lt;div class=&quot;mast&quot;&gt;&lt;b&gt;&lt;span&gt;PH&lt;/span&gt;菲律宾 FOX&lt;/b&gt;&lt;span class=&quot;asof&quot; id=&quot;asof&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;hero&quot;&gt;&lt;div&gt;&lt;h1&gt;分案策略执行监控&lt;/h1&gt;&lt;p&gt;计划执行、分组到催员、FOX 实际分案&lt;/p&gt;&lt;/div&gt;&lt;label&gt;策略范围&lt;select id=&quot;strategy&quot;&gt;&lt;/select&gt;&lt;/label&gt;&lt;/div&gt;&lt;/div&gt;&lt;/header&gt;
 &lt;main class=&quot;shell&quot;&gt;
 &lt;section id=&quot;overview&quot;&gt;&lt;div class=&quot;heading&quot;&gt;&lt;h2&gt;计划是否全部执行&lt;/h2&gt;&lt;p id=&quot;coverage&quot;&gt;&lt;/p&gt;&lt;/div&gt;&lt;div id=&quot;kpis&quot; class=&quot;grid kpis&quot;&gt;&lt;/div&gt;&lt;p class=&quot;context&quot; id=&quot;planFoot&quot;&gt;&lt;/p&gt;&lt;/section&gt;
 &lt;section id=&quot;pipeline&quot;&gt;&lt;div class=&quot;heading&quot;&gt;&lt;h2&gt;分组后的分案结果&lt;/h2&gt;&lt;p&gt;同一执行批次内按债务人去重，跨批累计为人次。&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;grid stage-layout&quot;&gt;
@@ -438,30 +611,21 @@ $(&#x27;strategy&#x27;).onchange=render;render();
 
 &lt;/script&gt;
 &lt;script&gt;
-    (() =&gt; {
-      const tell=(detail)=&gt;parent.postMessage(Object.assign({kind:&#x27;ph-reports&#x27;},detail),&#x27;*&#x27;);
-      const height=()=&gt;Math.ceil(document.body.getBoundingClientRect().height);
-      const offset=node=&gt;Math.round(node.getBoundingClientRect().top+window.scrollY);
-      window.combinedJump=node=&gt;tell({action:&#x27;jump&#x27;,y:offset(node),height:height()});
-      document.querySelector(&#x27;.combined-peer&#x27;).addEventListener(&#x27;click&#x27;,event=&gt;{
-        if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-        event.preventDefault();tell({action:&#x27;other&#x27;});
-      });
-      const notify=()=&gt;tell({action:&#x27;size&#x27;,height:height()});
-      new ResizeObserver(notify).observe(document.body);
-      addEventListener(&#x27;load&#x27;,notify);notify();
-      addEventListener(&#x27;message&#x27;,event=&gt;{
-        if(event.source!==parent || event.data?.kind!==&#x27;ph-target&#x27;)return;
-        const node=document.getElementById(event.data.target);
-        tell({action:&#x27;anchor&#x27;,target:event.data.target,y:node?offset(node):0,height:height()});
-      });
-    })();
-    &lt;/script&gt;
+(()=&gt;{
+  const tell=detail=&gt;parent.postMessage({kind:&#x27;ph-report-layout&#x27;,...detail},&#x27;*&#x27;);
+  const height=()=&gt;Math.ceil(document.body.getBoundingClientRect().height);
+  window.combinedJump=node=&gt;tell({action:&#x27;jump&#x27;,y:node.getBoundingClientRect().top+scrollY,height:height()});
+  const notify=()=&gt;tell({action:&#x27;size&#x27;,height:height()});
+  new ResizeObserver(notify).observe(document.body);
+  addEventListener(&#x27;load&#x27;,notify);
+  notify();
+})();
+&lt;/script&gt;
 &lt;/body&gt;
 &lt;/html&gt;
 
 "></iframe></section>
-<section id="inventory" aria-label="在库应催资产盘点"><iframe id="inventory-frame" title="在库应催资产盘点" onload="reportLoaded(this,'inventory')" srcdoc="&lt;!doctype html&gt;
+<section id="inventory" role="tabpanel" aria-labelledby="tab-inventory" hidden><iframe id="inventory-frame" title="在库应催资产盘点" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;zh-CN&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;&lt;title&gt;菲律宾 · 在库应催资产盘点&lt;/title&gt;
 &lt;style&gt;
 :root{color-scheme:light;--navy:#132f40;--ink:#142f3d;--dim:#526872;--line:#d6e0e3;--soft:#f2f6f6;--green:#0b6f63;--new:#4ea99a;--orange:#a34d16;--tint:#e7f4f0}
@@ -484,12 +648,198 @@ button.card.additions:hover{background:#fff2df;border-color:#b5743e}
 .compare-note{margin:0 0 14px;font-size:14px;color:var(--dim)}
 @media(max-width:1060px) and (min-width:701px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.card.additions{grid-column:1/-1;display:grid!important;grid-template-columns:1fr auto;column-gap:12px}.card.additions .value{grid-row:1/3;grid-column:2;align-self:center;margin:0}.card.additions .hint{grid-column:1}}
+&lt;/style&gt;
+&lt;style id=&quot;shared-report-theme&quot;&gt;
+/* Both reports share the same layout, type scale and status colors. */
+:root {
+  --ui-font: Inter, &quot;Microsoft YaHei UI&quot;, &quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, sans-serif;
+  --navy: #183348;
+  --ink: #183348;
+  --muted: #506577;
+  --dim: var(--muted);
+  --line: #d4dfe5;
+  --teal: #13796c;
+  --green: var(--teal);
+  --blue: #366584;
+  --amber: #935215;
+  --orange: var(--amber);
+  --red: #ac3e43;
+  --new: #557f9b;
+  --soft: #eef3f5;
+  --tint: #e9f4f0;
+  --paper: #fff;
+  --bg: #f4f7f8;
+  --ui-track: #e6eef0;
+  --ui-rad: 10px;
+  --ui-edge: clamp(16px, 3vw, 44px);
+  --ui-h1: clamp(25px, 2.4vw, 34px);
+  --ui-h2: clamp(19px, 1.6vw, 23px);
+  --ui-number: clamp(26px, 2.65vw, 36px);
+  color-scheme: light;
+}
+html { scroll-behavior: auto; scroll-padding: 12px; }
+body { margin: 0; font: 15px/1.55 var(--ui-font); color: var(--ink); background: var(--bg); font-variant-numeric: tabular-nums; }
+button, input, select, summary { font-family: var(--ui-font); font-variant-numeric: tabular-nums; }
+header &gt; .shell, header &gt; .wrap, main.shell, main.wrap {
+  width: 100%; max-width: 1480px; margin-inline: auto; padding-inline: var(--ui-edge);
+}
+body &gt; header { background: #fff; color: var(--ink); border: 0; border-bottom: 1px solid var(--line); }
+header &gt; .shell, header &gt; .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 330px);
+  align-items: center; gap: 8px 24px; padding-block: 22px 20px;
+}
+header .mast, header .hero, header .mastmain { display: contents; }
+header .mast &gt; :not(#asof), header .combined-context, header .combined-peer { display: none; }
+header .hero &gt; div:first-child, header .mastmain &gt; div:first-child { grid-column: 1; grid-row: 1; }
+header h1, header .hero h1 {
+  font-size: var(--ui-h1); font-weight: 680; line-height: 1.25; letter-spacing: -.035em;
+  margin: 0; color: var(--navy);
+}
+header .hero p, header .mastmain p { font-size: 14px; line-height: 1.5; color: var(--muted); margin: 4px 0 0; }
+header #asof {
+  grid-column: 1; grid-row: 2; justify-self: start; min-width: 0;
+  font-size: 13px; line-height: 1.45; text-align: left; color: var(--muted);
+}
+header .hero &gt; label, header .mastmain &gt; .date {
+  grid-column: 2; grid-row: 1 / span 2; min-width: 0; width: 100%;
+  max-width: 330px; display: grid; gap: 5px; justify-self: end;
+  color: var(--muted); font-size: 13px; font-weight: 550;
+}
+header .date label, .toolbar label, .toolbar .tool, #hours .heading label {
+  font-size: 13px; font-weight: 550; color: var(--muted); line-height: 1.45;
+}
+header .hero select, header .date select { width: 100%; max-width: 100%; }
+main &gt; section { margin-top: 25px; }
+main &gt; section:first-child { margin-top: 23px; }
+.heading, .sh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: 0 0 12px; }
+h2, .heading h2, .sh h2 { margin: 0; font-size: var(--ui-h2); font-weight: 670; line-height: 1.35; letter-spacing: -.025em; color: var(--ink); }
+h3, .panel h3 { margin: 0; font-size: 17px; font-weight: 650; line-height: 1.4; color: var(--ink); }
+.heading p, .sh .sub, .scope, .context, .recon, .meta, .compare-note, .tablemeta,
+.loss-asset-note, .sumline, .hour-note, .batch-plan-scope, footer { font-size: 13px; line-height: 1.55; color: var(--muted); }
+.hint, .tiny { color: var(--muted); }
+.sh .sub { margin-top: 3px; }
+#coverage, #planCount, #batchCount, #lossCount, #scope { font-variant-numeric: tabular-nums; }
+#kpis { gap: 12px; }
+#kpis &gt; .tile, #kpis &gt; .card {
+  --card-mark: var(--navy);
+  display: block; min-width: 0; padding: 15px 17px; text-align: left;
+  color: var(--ink); background: var(--paper); border: 1px solid var(--line);
+  border-top: 3px solid var(--card-mark); border-radius: var(--ui-rad); box-shadow: none;
+}
+#kpis .tile.good, #kpis .card.held { --card-mark: var(--teal); }
+#kpis .card.new { --card-mark: var(--new); }
+#kpis .tile.issue, #kpis .card.miss, #kpis .card.additions { --card-mark: var(--amber); }
+#kpis .tile.issue:last-child { --card-mark: var(--red); }
+#kpis .tile .title, #kpis .card .label {
+  display: block; font-size: 14px; line-height: 1.45; font-weight: 600; color: var(--ink);
+}
+#kpis .tile strong, #kpis .card .value {
+  display: block; font-size: var(--ui-number); font-weight: 680; line-height: 1.18;
+  letter-spacing: -.045em; margin: 7px 0 5px; color: var(--ink); white-space: nowrap;
+}
+#kpis .issue strong, #kpis .card.miss .value, #kpis .card.additions .value { color: var(--card-mark); }
+#kpis .tile small, #kpis .card .hint {
+  display: block; color: var(--muted); font-size: 13px; line-height: 1.45; font-weight: 400;
+}
+#kpis &gt; button:hover:enabled { border-color: var(--card-mark); background: #f7fafb; }
+.panel, details.details, details.def, details.month {
+  border-radius: var(--ui-rad); background: var(--paper); border: 1px solid var(--line); box-shadow: none;
+}
+.panel { min-width: 0; padding: 17px 19px; }
+details.details, details.def, details.month { margin-block: 16px 0; }
+summary, details &gt; summary { padding: 12px 16px; font-size: 14px; font-weight: 600; color: var(--ink); line-height: 1.5; }
+details.month &gt; .sub { margin-inline: 16px; }
+details .defs, details .sub { color: var(--muted); font-size: 13px; }
+select, input[type=search], .tool select, .tool input, .date select {
+  appearance: none; box-sizing: border-box; margin: 0; min-height: 38px; height: 38px;
+  border-radius: 6px; border: 1px solid #b9cbd4; padding: 7px 10px;
+  color: var(--ink); background-color: var(--paper);
+  font: 500 14px/1.35 var(--ui-font);
+}
+select, .tool select, .date select {
+  padding-right: 30px;
+  background-image: url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; width=&#x27;12&#x27; height=&#x27;12&#x27; viewBox=&#x27;0 0 16 16&#x27;%3E%3Cpath d=&#x27;m3 6 5 5 5-5&#x27; fill=&#x27;none&#x27; stroke=&#x27;%23496070&#x27; stroke-width=&#x27;1.6&#x27; stroke-linecap=&#x27;round&#x27; stroke-linejoin=&#x27;round&#x27;/%3E%3C/svg%3E&quot;);
+  background-repeat: no-repeat; background-position: right 10px center;
+}
+.toolbar { gap: 8px 12px; margin-bottom: 13px; align-items: end; }
+.toolbar label, .toolbar .tool { display: grid; gap: 4px; }
+.toolbar .btn, .toolbar button.export, .pg button, .pager button, .month button {
+  color: var(--ink); border: 1px solid #bdcdd6; background: var(--paper);
+  border-radius: 6px; padding: 6px 11px; min-height: 34px; font: 600 13px/1.35 var(--ui-font);
+}
+.toolbar .btn, .toolbar button.export { min-height: 38px; }
+.toolbar button[id$=&quot;Export&quot;], .toolbar button.export { color: #105d54; background: #eaf4f1; border-color: #a9cfc4; }
+.toolbar button:hover:enabled, .pg button:hover:enabled, .pager button:hover:enabled, .month button:hover:enabled {
+  color: var(--teal); background: var(--tint); border-color: var(--teal);
+}
+button:disabled { opacity: .48; }
+:where(button,a,select,input,summary,[tabindex]):focus-visible { outline: 3px solid #258578; outline-offset: 2px; }
+a, .rowlink { color: var(--blue); text-underline-offset: 3px; }
+.pager, .pg { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+table { width: 100%; border-collapse: collapse; color: var(--ink); font-size: 14px; line-height: 1.5; }
+th, td { padding: 8px 10px; border-bottom: 1px solid #dce5e9; }
+th { background: var(--soft); color: #395568; font-weight: 650; font-size: 13px; }
+tbody tr:hover { background: #f3f8f8; }
+tbody tr:last-child td { border-bottom: 0; }
+.tableframe, .scroller { scrollbar-width: thin; scrollbar-color: #bdcbd2 transparent; }
+.grid, .lay { gap: 12px; }
+.flow strong { color: var(--ink); font-size: var(--ui-number); font-weight: 680; letter-spacing: -.045em; line-height: 1.2; }
+.flow label, .barrow { color: var(--muted); font-size: 13px; }
+.flow .line, .bartrack { height: 7px; border-radius: 4px; background: var(--ui-track); }
+.flow .line i, .barfill { background: var(--teal); }
+.bartrack .barfill { border-radius: inherit; }
+.bars { margin-top: 16px; gap: 9px; }
+.barval { color: var(--ink); font-weight: 620; }
+.step-metric { font-size: 13px; color: var(--muted); }
+.step-metric b { color: var(--teal); }
+.loss-action { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
+.loss-action span:last-child { color: var(--amber); }
+.loss-action:hover { background: #f4f8f8; border-color: #a9bfca; }
+.cutnote { border-color: #c79559; background: #fff5e7; color: #744218; border-radius: 3px; font-size: 13px; }
+.issue-key, .hour-key { border-radius: 6px; border: 1px solid var(--line); background: var(--paper); font-size: 13px; }
+.issue-key i, .hour-key i, .hour-segment { background: var(--ui-mark,var(--mark)); }
+.issue-key i, .hour-key i { width: 10px; height: 10px; border-radius: 2px; }
+[data-mode=&quot;aligned&quot;] { --ui-mark: var(--teal); }
+[data-mode=&quot;empty&quot;] { --ui-mark: #aebfc9; }
+[data-mode=&quot;screened&quot;] { --ui-mark: var(--new); }
+[data-mode=&quot;gap&quot;], [data-mode=&quot;noCollector&quot;], [data-mode=&quot;missing&quot;] { --ui-mark: var(--amber); --ui-fill: #faf0e2; }
+[data-mode=&quot;failed&quot;] { --ui-mark: var(--red); --ui-fill: #fae9e9; }
+[data-mode=&quot;noFox&quot;] { --ui-mark: var(--blue); --ui-fill: #eaf0f5; }
+[data-mode=&quot;issues&quot;] { --ui-mark: var(--navy); --ui-fill: #e6edf1; }
+.hour-col { min-width: 43px; }
+.hour-track { border-color: #c8d6de; background-image: repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#eef3f5 calc(25% - 1px),#eef3f5 25%); }
+.hour-segment:first-child { border-radius: 3px 3px 0 0; }
+.hour-label, .hour-note, .issue-key small { color: var(--muted); }
+#problemMatrix thead th { background: var(--soft); color: #395568; }
+#problemMatrix .issue-rollup th, #problemMatrix .issue-rollup td { background: var(--soft); }
+.issue-cell { color: var(--ui-mark,var(--mark)); background: var(--ui-fill,var(--tint)); }
+@media(max-width: 1000px) {
+  .lay, .stage-layout { grid-template-columns: minmax(0,1fr); }
+  .card .value { font-size: var(--ui-number); }
+}
+@media(max-width: 700px) {
+  header &gt; .shell, header &gt; .wrap { padding-block: 16px; grid-template-columns: minmax(0,1fr); row-gap: 6px; }
+  header .hero &gt; label, header .mastmain &gt; .date { width: 100%; max-width: none; grid-column: 1; grid-row: 3; margin-top: 5px; }
+  header #asof { font-size: 12px; }
+  main &gt; section, main &gt; section:first-child { margin-top: 19px; }
+  .heading, .sh { gap: 6px 10px; margin-bottom: 10px; }
+  #kpis { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  #kpis &gt; .tile, #kpis &gt; .card { padding: 12px; }
+  #kpis &gt; .card.additions { display: grid!important; grid-template-columns: 1fr auto; align-items: center; gap: 1px 8px; }
+  #kpis .card.additions .value { margin: 0; grid-row: 1 / 3; grid-column: 2; }
+  #kpis &gt; .card.additions .hint { grid-column: 1; }
+  .panel { padding: 13px 12px; }
+  .grid, .lay { gap: 9px; }
+  .flow label, .step-metric, .issue-key small { font-size: 12px; }
+  .issue-key, .hour-key { padding: 5px 7px; }
+  .tool input[type=search], input[type=search] { max-width: 100%; }
+  .toolbar { gap: 8px; }
+}
 
-    .combined-peer{color:#d5efed;white-space:nowrap;font-size:14px;line-height:1.35;text-decoration:underline;text-underline-offset:3px;font-weight:500;letter-spacing:0}
-    .combined-context{display:flex;align-items:center;gap:clamp(10px,1.3vw,20px);flex-wrap:wrap}
-    @media(max-width:600px){.combined-context{align-items:flex-start;gap:6px;flex-direction:column}.combined-peer{font-size:13px}}
-    &lt;/style&gt;&lt;/head&gt;
-&lt;body&gt;&lt;header&gt;&lt;div class=&quot;wrap&quot;&gt;&lt;div class=&quot;mast&quot;&gt;&lt;div class=&quot;combined-context&quot;&gt;&lt;div class=&quot;locale&quot;&gt;&lt;span class=&quot;seal&quot;&gt;PH&lt;/span&gt;菲律宾 FOX&lt;/div&gt;&lt;a class=&quot;combined-peer&quot; href=&quot;#strategy&quot; target=&quot;_parent&quot;&gt;返回分案策略 ↑&lt;/a&gt;&lt;/div&gt;&lt;div class=&quot;runat&quot; id=&quot;asof&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;mastmain&quot;&gt;&lt;div&gt;&lt;h1&gt;在库应催资产盘点&lt;/h1&gt;&lt;p id=&quot;monthtitle&quot;&gt;&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;date&quot;&gt;&lt;label for=&quot;date&quot;&gt;盘点日&lt;/label&gt;&lt;select id=&quot;date&quot;&gt;&lt;/select&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/header&gt;
+
+&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;&lt;header&gt;&lt;div class=&quot;wrap&quot;&gt;&lt;div class=&quot;mast&quot;&gt;&lt;div class=&quot;locale&quot;&gt;&lt;span class=&quot;seal&quot;&gt;PH&lt;/span&gt;菲律宾 FOX&lt;/div&gt;&lt;div class=&quot;runat&quot; id=&quot;asof&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;mastmain&quot;&gt;&lt;div&gt;&lt;h1&gt;在库应催资产盘点&lt;/h1&gt;&lt;p id=&quot;monthtitle&quot;&gt;&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;date&quot;&gt;&lt;label for=&quot;date&quot;&gt;盘点日&lt;/label&gt;&lt;select id=&quot;date&quot;&gt;&lt;/select&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/header&gt;
 &lt;main class=&quot;wrap&quot;&gt;&lt;section id=&quot;overall&quot;&gt;&lt;div class=&quot;sh&quot;&gt;&lt;h2&gt;资产总览&lt;/h2&gt;&lt;div class=&quot;scope&quot; id=&quot;scope&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;kpis&quot; id=&quot;kpis&quot;&gt;&lt;/div&gt;&lt;p class=&quot;recon&quot; id=&quot;recon&quot;&gt;&lt;/p&gt;&lt;div id=&quot;cutnotes&quot;&gt;&lt;/div&gt;&lt;details class=&quot;month&quot;&gt;&lt;summary&gt;当月留存盘点日&lt;/summary&gt;&lt;p class=&quot;sub&quot;&gt;仅列有留存盘点数据的日期。缺少快照的日期留空。&lt;/p&gt;&lt;div class=&quot;inner tableframe&quot;&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;盘点日&lt;/th&gt;&lt;th&gt;盘点时间&lt;/th&gt;&lt;th class=&quot;num&quot;&gt;应催资产&lt;/th&gt;&lt;th class=&quot;num&quot;&gt;历史在手&lt;/th&gt;&lt;th class=&quot;num&quot;&gt;当日新分&lt;/th&gt;&lt;th class=&quot;num&quot;&gt;其他来源在手&lt;/th&gt;&lt;th class=&quot;num&quot;&gt;应分未分&lt;/th&gt;&lt;th class=&quot;num&quot;&gt;当日新增应分未分&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody id=&quot;hist&quot;&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&lt;/details&gt;&lt;/section&gt;
 &lt;section id=&quot;assigned&quot; class=&quot;searchsec&quot;&gt;&lt;div class=&quot;sh&quot;&gt;&lt;div&gt;&lt;h2&gt;已分案资产统计&lt;/h2&gt;&lt;p class=&quot;sub&quot;&gt;按本笔资产的账龄和末次分案接收业务组统计。&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;lay&quot;&gt;&lt;div class=&quot;panel&quot;&gt;&lt;h3&gt;各账龄段在手资产&lt;/h3&gt;&lt;div class=&quot;bars&quot; id=&quot;bars&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sumline&quot; id=&quot;barTotal&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;panel&quot;&gt;&lt;div class=&quot;toolbar&quot;&gt;&lt;label class=&quot;tool&quot;&gt;统计维度&lt;select id=&quot;mode&quot;&gt;&lt;option value=&quot;both&quot;&gt;账龄段 × 业务组&lt;/option&gt;&lt;option value=&quot;age&quot;&gt;按账龄段&lt;/option&gt;&lt;option value=&quot;group&quot;&gt;按业务组&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;&lt;label class=&quot;tool&quot;&gt;账龄段&lt;select id=&quot;age&quot;&gt;&lt;/select&gt;&lt;/label&gt;&lt;label class=&quot;tool&quot;&gt;业务组&lt;select id=&quot;grp&quot;&gt;&lt;/select&gt;&lt;/label&gt;&lt;button type=&quot;button&quot; class=&quot;export ml&quot; id=&quot;ea&quot;&gt;导出统计&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;tableframe&quot; tabindex=&quot;0&quot;&gt;&lt;table id=&quot;assignedTable&quot;&gt;&lt;thead&gt;&lt;/thead&gt;&lt;tbody&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&lt;div class=&quot;pager&quot;&gt;&lt;span class=&quot;tablemeta&quot; id=&quot;ameta&quot;&gt;&lt;/span&gt;&lt;div class=&quot;buttons&quot;&gt;&lt;button id=&quot;aprev&quot;&gt;上一页&lt;/button&gt;&lt;button id=&quot;anext&quot;&gt;下一页&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/section&gt;
 &lt;section id=&quot;unassigned&quot; class=&quot;searchsec&quot;&gt;&lt;div class=&quot;sh&quot;&gt;&lt;div&gt;&lt;h2&gt;应分未分明细&lt;/h2&gt;&lt;p class=&quot;sub&quot;&gt;每行一笔资产，可按资产编号、资产 ID 或债务人 ID 查找。&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;panel&quot;&gt;&lt;div class=&quot;toolbar&quot;&gt;&lt;label class=&quot;tool&quot;&gt;名单范围&lt;select id=&quot;uscope&quot;&gt;&lt;option value=&quot;all&quot;&gt;全部应分未分&lt;/option&gt;&lt;option value=&quot;new&quot;&gt;当日新增应分未分&lt;/option&gt;&lt;option value=&quot;pending&quot;&gt;昨日状态待核&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;&lt;label class=&quot;tool&quot;&gt;查找资产或债务人&lt;input id=&quot;search&quot; type=&quot;search&quot; autocomplete=&quot;off&quot; placeholder=&quot;输入编号或 ID&quot;&gt;&lt;/label&gt;&lt;label class=&quot;tool&quot;&gt;账龄段&lt;select id=&quot;uage&quot;&gt;&lt;/select&gt;&lt;/label&gt;&lt;label class=&quot;tool&quot;&gt;FOX 末次状态&lt;select id=&quot;ufox&quot;&gt;&lt;/select&gt;&lt;/label&gt;&lt;label class=&quot;tool&quot;&gt;催收状态&lt;select id=&quot;ustate&quot;&gt;&lt;/select&gt;&lt;/label&gt;&lt;button type=&quot;button&quot; class=&quot;export ml&quot; id=&quot;eu&quot;&gt;导出明细&lt;/button&gt;&lt;/div&gt;&lt;p class=&quot;compare-note&quot; id=&quot;compareNote&quot; aria-live=&quot;polite&quot;&gt;&lt;/p&gt;&lt;div class=&quot;tableframe&quot; tabindex=&quot;0&quot;&gt;&lt;table id=&quot;unassignedTable&quot;&gt;&lt;thead&gt;&lt;/thead&gt;&lt;tbody&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&lt;div class=&quot;pager&quot;&gt;&lt;span class=&quot;tablemeta&quot; id=&quot;umeta&quot;&gt;&lt;/span&gt;&lt;div class=&quot;buttons&quot;&gt;&lt;button id=&quot;uprev&quot;&gt;上一页&lt;/button&gt;&lt;button id=&quot;unext&quot;&gt;下一页&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/section&gt;
@@ -613,25 +963,99 @@ for(const [id,fn] of [[&#x27;a&#x27;,drawAssigned],[&#x27;u&#x27;,drawUnassigned
 el(&#x27;hist&#x27;).onclick=e=&gt;{let btn=e.target.closest(&#x27;[data-change]&#x27;);if(btn)setDate(Number(btn.dataset.change))};
 el(&#x27;date&#x27;).replaceChildren(...snapshots.map((s,i)=&gt;new Option(s.date+(s.version===&#x27;archive&#x27;?&#x27; · 旧口径汇总&#x27;:&#x27;&#x27;),i)).reverse());el(&#x27;date&#x27;).onchange=()=&gt;setDate(Number(el(&#x27;date&#x27;).value));setDate(snapshots.length-1);
 &lt;/script&gt;&lt;script&gt;
-    (() =&gt; {
-      const tell=(detail)=&gt;parent.postMessage(Object.assign({kind:&#x27;ph-reports&#x27;},detail),&#x27;*&#x27;);
-      const height=()=&gt;Math.ceil(document.body.getBoundingClientRect().height);
-      const offset=node=&gt;Math.round(node.getBoundingClientRect().top+window.scrollY);
-      window.combinedJump=node=&gt;tell({action:&#x27;jump&#x27;,y:offset(node),height:height()});
-      document.querySelector(&#x27;.combined-peer&#x27;).addEventListener(&#x27;click&#x27;,event=&gt;{
-        if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-        event.preventDefault();tell({action:&#x27;other&#x27;});
-      });
-      const notify=()=&gt;tell({action:&#x27;size&#x27;,height:height()});
-      new ResizeObserver(notify).observe(document.body);
-      addEventListener(&#x27;load&#x27;,notify);notify();
-      addEventListener(&#x27;message&#x27;,event=&gt;{
-        if(event.source!==parent || event.data?.kind!==&#x27;ph-target&#x27;)return;
-        const node=document.getElementById(event.data.target);
-        tell({action:&#x27;anchor&#x27;,target:event.data.target,y:node?offset(node):0,height:height()});
-      });
-    })();
-    &lt;/script&gt;
+(()=&gt;{
+  const tell=detail=&gt;parent.postMessage({kind:&#x27;ph-report-layout&#x27;,...detail},&#x27;*&#x27;);
+  const height=()=&gt;Math.ceil(document.body.getBoundingClientRect().height);
+  window.combinedJump=node=&gt;tell({action:&#x27;jump&#x27;,y:node.getBoundingClientRect().top+scrollY,height:height()});
+  const notify=()=&gt;tell({action:&#x27;size&#x27;,height:height()});
+  new ResizeObserver(notify).observe(document.body);
+  addEventListener(&#x27;load&#x27;,notify);
+  notify();
+})();
+&lt;/script&gt;
 &lt;/body&gt;&lt;/html&gt;
 "></iframe></section>
-</main></body></html>
+</main>
+<script>
+'use strict';
+const anchors={
+  strategy:new Set(['strategy','overview','pipeline','hours','plans','batches','losses']),
+  inventory:new Set(['inventory','overall','assigned','unassigned'])
+};
+const ids=Object.keys(anchors);
+const el=id=>document.getElementById(id);
+const frame=id=>el(id+'-frame');
+const current=()=>{
+  const name=location.hash.slice(1);
+  for(const id of ids)if(anchors[id].has(name))return {id,name};
+  return {id:'strategy',name:'strategy'};
+};
+const fit=(f,height)=>{
+  if(!Number.isFinite(height)||height<=0||height>=300000)return;
+  const px=Math.ceil(height)+'px';if(f.style.height!==px)f.style.height=px;
+};
+function topAt(f,y){
+  if(!Number.isFinite(y)||y<0)return;
+  const top=window.scrollY+f.getBoundingClientRect().top+y-el('menu-bar').getBoundingClientRect().height;
+  window.scrollTo(0,Math.max(0,Math.round(top)));
+}
+function fitVisible(id){
+  if(el(id).hidden)return;
+  const f=frame(id),doc=f.contentDocument;
+  if(!doc?.body||!f.getBoundingClientRect().width)return;
+  fit(f,doc.body.getBoundingClientRect().height);
+}
+function position(id,name){
+  const f=frame(id);
+  if(el(id).hidden||current().name!==name)return;
+  const doc=f.contentDocument;
+  if(!doc?.body)return;
+  fit(f,doc.body.getBoundingClientRect().height);
+  if(name===id){window.scrollTo(0,0);return}
+  const dest=doc.getElementById(name);
+  if(dest)topAt(f,dest.getBoundingClientRect().top+f.contentWindow.scrollY);
+}
+function renderRoute(){
+  const {id,name}=current();
+  for(const key of ids){
+    const selected=key===id,tab=el('tab-'+key);
+    el(key).hidden=!selected;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;
+  }
+  fitVisible(id);
+  if(name===id)window.scrollTo(0,0);
+  else position(id,name);
+  requestAnimationFrame(()=>position(id,name));
+}
+function activate(id){
+  if(location.hash!=='#'+id)history.pushState(null,'','#'+id);
+  renderRoute();
+}
+for(const [i,id] of ids.entries()){
+  const tab=el('tab-'+id);
+  tab.addEventListener('click',()=>activate(id));
+  tab.addEventListener('keydown',event=>{
+    let to=i;
+    if(event.key==='ArrowRight')to=(i+1)%ids.length;
+    else if(event.key==='ArrowLeft')to=(i-1+ids.length)%ids.length;
+    else if(event.key==='Home')to=0;
+    else if(event.key==='End')to=ids.length-1;
+    else return;
+    event.preventDefault();el('tab-'+ids[to]).focus({preventScroll:true});activate(ids[to]);
+  });
+  frame(id).addEventListener('load',()=>{if(current().id===id)position(id,current().name)});
+}
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+addEventListener('hashchange',renderRoute);
+addEventListener('resize',()=>fitVisible(current().id));
+addEventListener('message',event=>{
+  const msg=event.data;if(!msg||msg.kind!=='ph-report-layout')return;
+  const id=ids.find(key=>frame(key).contentWindow===event.source);if(!id||el(id).hidden)return;
+  const f=frame(id);
+  if(msg.action==='size')fitVisible(id);
+  if(msg.action==='jump'){fit(f,msg.height);topAt(f,msg.y)}
+});
+renderRoute();
+</script>
+</body>
+</html>
+
