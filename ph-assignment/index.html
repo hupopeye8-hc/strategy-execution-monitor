@@ -11,27 +11,33 @@
 body{margin:0}
 [hidden]{display:none!important}
 .menu-bar{position:sticky;top:0;z-index:5;background:#183348;color:#fff;border-bottom:1px solid #29495f}
-.menu-inner{display:flex;align-items:stretch;gap:clamp(18px,4vw,58px);max-width:1480px;padding:0 clamp(16px,3vw,44px);margin:auto;min-height:53px}
+.menu-inner{max-width:1480px;padding:0 clamp(16px,3vw,44px);margin:auto}
+.country-row{display:flex;align-items:center;gap:clamp(18px,3vw,38px);padding:10px 0;border-bottom:1px solid #355267}
 .brand{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:650;white-space:nowrap}
 .brand-icon{display:grid;grid-template-columns:repeat(3,3px);align-items:end;justify-content:center;gap:2px;width:25px;height:25px;padding:6px 0;border:1px solid #78bfb2;border-radius:5px;background:#204d51}
 .brand-icon i{background:#a2dfd2;border-radius:1px}.brand-icon i:nth-child(1){height:5px}.brand-icon i:nth-child(2){height:8px}.brand-icon i:nth-child(3){height:12px}
 #report-menu{display:flex;align-items:stretch;gap:5px}
-#report-menu button{position:relative;display:inline-flex;align-items:center;justify-content:center;border:0;padding:0 clamp(10px,1.5vw,22px);min-height:52px;background:transparent;font-family:inherit;font-size:15px;font-weight:600;line-height:1.35;color:#c2d0db;white-space:nowrap;cursor:pointer}
+#report-menu button{position:relative;display:inline-flex;align-items:center;justify-content:center;border:0;padding:0 clamp(10px,1.5vw,22px);min-height:44px;background:transparent;font-family:inherit;font-size:15px;font-weight:600;line-height:1.35;color:#c2d0db;white-space:nowrap;cursor:pointer}
 #report-menu button[aria-selected="true"]{background:#244456;color:#fff}
 #report-menu button[aria-selected="true"]::after{content:"";position:absolute;bottom:0;left:12px;right:12px;height:3px;border-radius:2px 2px 0 0;background:#79d4be}
 #report-menu button:hover{background:#29495c;color:#fff}
 #report-menu button:focus-visible{outline:2px solid #9fecda;outline-offset:-5px}
-.country-control{display:flex;align-items:center;gap:8px;margin-left:auto;color:#e0e9ef;font-size:14px;white-space:nowrap}
-.country-control select{min-height:34px;max-width:160px;border:1px solid #667f92;border-radius:6px;background:#234556;color:white;color-scheme:dark;font:inherit;padding:4px 7px;cursor:pointer}
-.country-control select:focus-visible{outline:2px solid #9fecda;outline-offset:2px}
+.country-control{display:flex;flex-wrap:wrap;gap:6px}
+.country-control button{min-height:34px;padding:5px clamp(12px,1.35vw,20px);border:1px solid #48687b;border-radius:6px;background:#203f53;color:#e0e9ef;font:inherit;font-size:14px;font-weight:550;white-space:nowrap;cursor:pointer}
+.country-control button:hover{background:#30566a;color:white}
+.country-control button[aria-pressed="true"]{background:#9ce4d4;color:#103e3c;border-color:#9ce4d4;font-weight:700}
+.country-control button:focus-visible{outline:2px solid white;outline-offset:2px}
 iframe{display:block;width:100%;height:900px;border:0}
 .pending-report{max-width:1480px;margin:auto;padding:24px clamp(16px,3vw,44px)}
 .pending-report h1{margin:0 0 14px;font-size:clamp(25px,2.4vw,34px);font-weight:680;line-height:1.25}
 .pending-report p{margin:0;padding:18px 20px;border:1px solid #d4dfe5;border-radius:10px;background:#fff;color:#506577;font-size:15px}
-@media(max-width:600px){.menu-inner{gap:12px;min-height:48px}.brand{gap:6px;font-size:14px}.brand-icon{width:22px;height:22px;padding:4px 0}#report-menu{gap:2px}#report-menu button{font-size:14px;min-height:48px;padding:0 8px}}
-@media(max-width:360px){.tab-suffix{display:none}}
-@media(max-width:480px){.menu-inner{gap:8px}.country-control{gap:5px;font-size:13px}.country-control select{max-width:90px}.tab-suffix{display:none}}
-@media(max-width:360px){.brand-icon{display:none}.menu-inner{padding-inline:10px}}
+@media(max-width:700px){
+  .country-row{gap:14px;padding:8px 0}
+  .country-control{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1;gap:5px}
+  .country-control button{padding:5px 2px;min-height:36px;font-size:13px}
+  #report-menu button{flex:1;font-size:14px;padding:0 6px}
+}
+@media(max-width:400px){.menu-inner{padding-inline:10px}.brand{display:none}}
 @media print{.menu-bar{position:static}}
 .inventory-bounds{margin:20px auto;padding:clamp(18px,3vw,36px);max-width:1160px;background:#fff;border:1px solid #d4dfe5;border-radius:8px}
 .inventory-bounds h1{font-size:clamp(20px,3vw,28px);margin:0 0 12px}.inventory-bounds p{line-height:1.6;color:#455e6f}
@@ -42,18 +48,20 @@ iframe{display:block;width:100%;height:900px;border:0}
 </head>
 <body>
 <header class="menu-bar" id="menu-bar"><div class="menu-inner">
-  <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>FOX</div>
+  <div class="country-row">
+    <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>FOX</div>
+    <div class="country-control" id="country-filter" role="group" aria-label="选择国家"><button type="button" data-country="ph" aria-pressed="false">菲律宾</button>
+<button type="button" data-country="cn" aria-pressed="false">中国</button>
+<button type="button" data-country="mx" aria-pressed="false">墨西哥</button>
+<button type="button" data-country="th" aria-pressed="false">泰国</button>
+<button type="button" data-country="id" aria-pressed="false">印尼</button>
+<button type="button" data-country="pk" aria-pressed="false">巴基斯坦</button>
+<button type="button" data-country="ar" aria-pressed="false">阿根廷</button></div>
+  </div>
   <div role="tablist" id="report-menu" aria-label="监控看板">
     <button type="button" role="tab" id="tab-strategy" aria-selected="true" aria-controls="strategy">分案策略<span class="tab-suffix">监控</span></button>
     <button type="button" role="tab" id="tab-inventory" aria-selected="false" aria-controls="inventory" tabindex="-1">在库状态<span class="tab-suffix">监控</span></button>
   </div>
-  <label class="country-control" for="country-filter">国家<select id="country-filter"><option value="ph">菲律宾</option>
-<option value="cn">中国</option>
-<option value="mx">墨西哥</option>
-<option value="th">泰国</option>
-<option value="id">印尼</option>
-<option value="pk">巴基斯坦</option>
-<option value="ar">阿根廷</option></select></label>
 </div></header>
 <main>
   <section id="strategy" role="tabpanel" aria-labelledby="tab-strategy"></section>
@@ -6292,13 +6300,16 @@ const anchors={
 const ids=Object.keys(anchors);
 const el=id=>document.getElementById(id);
 const frame=id=>el(id).querySelector('iframe');
-const countrySelect=el('country-filter');
-const countries=Array.from(countrySelect.options,option=>option.value);
+const countryButtons=Array.from(el('country-filter').querySelectorAll('button'));
+const countries=countryButtons.map(button=>button.dataset.country);
 let mountedCountry='';
 function mountCountry(code){
-  countrySelect.value=code;
-  document.title=countrySelect.selectedOptions[0].text+' · FOX 分案与在库监控';
   if(mountedCountry===code)return;
+  for(const button of countryButtons){
+    const selected=button.dataset.country===code;
+    button.setAttribute('aria-pressed',String(selected));
+    if(selected)document.title=button.textContent+' · FOX 分案与在库监控';
+  }
   const template=el('reports-'+code).content;
   for(const key of ids){
     const report=template.querySelector('[data-report="'+key+'"]').cloneNode(true);
@@ -6378,12 +6389,16 @@ for(const [i,id] of ids.entries()){
     event.preventDefault();el('tab-'+ids[to]).focus({preventScroll:true});activate(ids[to]);
   });
 }
-countrySelect.addEventListener('change',()=>{
-  const url=new URL(location.href);
-  url.searchParams.set('country',countrySelect.value);
-  history.pushState(null,'',url);
-  renderRoute();
-});
+for(const button of countryButtons){
+  button.addEventListener('click',()=>{
+    const code=button.dataset.country;
+    if(code===mountedCountry)return;
+    const url=new URL(location.href);
+    url.searchParams.set('country',code);
+    history.pushState(null,'',url);
+    renderRoute();
+  });
+}
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 addEventListener('hashchange',renderRoute);
 addEventListener('popstate',renderRoute);
